@@ -1,0 +1,34 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux-release
+            cmake_flags: -DCMAKE_BUILD_TYPE=Release
+          - os: ubuntu-latest
+            name: linux-asan-ubsan
+            cmake_flags: -DCMAKE_BUILD_TYPE=Debug -DRAFTKV_SANITIZE=ON
+          - os: ubuntu-latest
+            name: linux-tsan
+            cmake_flags: -DCMAKE_BUILD_TYPE=Debug -DRAFTKV_TSAN=ON
+          - os: macos-latest
+            name: macos-release
+            cmake_flags: -DCMAKE_BUILD_TYPE=Release
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build ${{ matrix.cmake_flags }}
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Test
+        run: ./build/raftkv_tests
